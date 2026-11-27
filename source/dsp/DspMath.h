@@ -149,24 +149,34 @@ inline constexpr double kTwoPiDouble    = 6.2831853071795864769252867665590;
 #pragma warning(disable : 4324)
 #endif
 
+namespace detail {
+
+inline constexpr size_t kSinLutTableSize = 4096;
+
+struct alignas(32) AlignedSinLutStorage {
+    std::array<float, kSinLutTableSize + 1> values {};
+};
+
+[[nodiscard]] inline AlignedSinLutStorage makeAlignedSinLutStorage() noexcept {
+    AlignedSinLutStorage s {};
+    for (size_t i = 0; i < kSinLutTableSize; ++i) {
+        const double angle = static_cast<double>(i) * (kTwoPiDouble / static_cast<double>(kSinLutTableSize));
+        s.values[i] = static_cast<float>(std::sin(angle));
+    }
+    s.values[kSinLutTableSize] = s.values[0];
+    return s;
+}
+
+} // namespace detail
+
 class AlignedSinLut {
 public:
-    static constexpr size_t kTableSize = 4096;
+    static constexpr size_t kTableSize = detail::kSinLutTableSize;
     static constexpr size_t kMask      = kTableSize - 1;
 
-    struct alignas(32) Storage {
-        std::array<float, kTableSize + 1> values {};
-    };
+    using Storage = detail::AlignedSinLutStorage;
 
-    static inline const Storage kStorage = []() {
-        Storage s {};
-        for (size_t i = 0; i < kTableSize; ++i) {
-            const double angle = static_cast<double>(i) * (kTwoPiDouble / static_cast<double>(kTableSize));
-            s.values[i] = static_cast<float>(std::sin(angle));
-        }
-        s.values[kTableSize] = s.values[0];
-        return s;
-    }();
+    static inline const Storage kStorage = detail::makeAlignedSinLutStorage();
 
     static inline const float* data() noexcept {
         return kStorage.values.data();

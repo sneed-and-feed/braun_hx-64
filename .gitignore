@@ -39,6 +39,10 @@ desktop.ini
 node_modules/
 package-lock.json
 
+# Python
+__pycache__/
+*.py[cod]
+
 # Archives & Releases
 *.zip
 releases/
