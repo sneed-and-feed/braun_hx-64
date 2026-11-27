@@ -1,0 +1,48 @@
+# Build artifacts
+build/
+build*/
+out/
+*.obj
+*.o
+*.a
+*.lib
+*.dll
+*.exe
+*.pdb
+*.ilk
+*.exp
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+Testing/
+
+# IDE & User Settings
+.vs/
+.vscode/
+*.sln
+*.vcxproj*
+*.user
+*.suo
+*.ncb
+*.opensdf
+*.sdf
+
+# OS
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Node / Front-end tooling
+node_modules/
+package-lock.json
+
+# Archives & Releases
+*.zip
+releases/
+dist/
+
+# Agent metadata
+.agents/

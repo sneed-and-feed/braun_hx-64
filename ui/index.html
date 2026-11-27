@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="neo-braun-obsidian">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BRAUN HX-64 · Harmonic-Modal Electronic Lab</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2214%22 fill=%22%23111215%22 stroke=%22%23EE592B%22 stroke-width=%228%22/><circle cx=%2250%22 cy=%2250%22 r=%2222%22 fill=%22%23EE592B%22/></svg>">
+</head>
+<body>
+  <div class="hx-chassis" id="hx-chassis">
+
+    <!-- Global Audio File Drop Overlay -->
+    <div class="hx-global-drop" id="global-drop-overlay" aria-hidden="true">
+      <div class="hx-global-drop-box">
+        <span class="hx-drop-kicker">SAMPLE-TO-ADDITIVE RESYNTHESIS</span>
+        <span class="hx-drop-title">DROP WAV / FLAC / MP3 / AIFF INTO SLOT A OR B</span>
+      </div>
+    </div>
+
+    <!-- ================================================================
+         00 · TOP TRANSPORT & UTILITY BAR
+         ================================================================ -->
+    <header class="hx-topbar" aria-label="Master Transport and Utility Bar">
+      <div class="hx-brand-block">
+        <div class="hx-wordmark-row">
+          <span class="hx-brand">BRAUN</span>
+          <span class="hx-model-badge">HX-64</span>
+          <span class="hx-subtitle-tag">HARMONIC-MODAL LAB</span>
+        </div>
+        <div class="hx-homage-engraving">Not affiliated with Braun GmbH &middot; Dieter Rams Design Homage</div>
+      </div>
+
+      <!-- Power + Transport + Groove Clock -->
+      <div class="hx-transport-cluster">
+        <button id="btn-power" class="hx-btn hx-btn-power is-active" data-param="power_state" title="Master Engine Power / Standby">
+          <span class="hx-led is-emerald" id="led-power"></span>
+          <span id="power-label">ACTIVE</span>
+        </button>
+
+        <button id="btn-play" class="hx-btn hx-btn-play" data-param="seq_playing" title="Start / Stop 16-Step Groove Clock [Space]">
+          <span class="hx-led" id="led-play"></span>
+          <span id="play-label">PLAY</span>
+        </button>
+
+        <div class="hx-bpm-widget" id="bpm-widget" data-param="master_bpm" title="Drag vertically or double-click to edit BPM (60–200)">
+          <span class="hx-micro-label">BPM</span>
+          <span class="hx-bpm-value" id="bpm-value">140.0</span>
+          <input type="text" class="hx-bpm-input" id="bpm-input" style="display:none;" aria-label="BPM Value">
+          <button id="btn-tap-tempo" class="hx-btn hx-btn-mini" title="Tap Tempo">TAP</button>
+        </div>
+
+        <div class="hx-swing-widget" id="swing-widget" title="Master Swing &amp; Humanize (0–75%): swings odd 16th steps, humanizes hat/foley pocket, and swings Rhythm Lab wobbles">
+          <span class="hx-micro-label">SWING</span>
+          <div class="hx-inline-slider-wrap">
+            <input type="range" id="ctrl-master_swing" data-param="master_swing" class="hx-mini-range" min="0" max="0.75" step="0.01" value="0">
+            <span class="hx-mono-readout" id="val-master_swing">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Preset Browser + A/B Compare -->
+      <div class="hx-preset-cluster">
+        <button id="btn-preset-prev" class="hx-btn hx-btn-icon" title="Previous Factory Preset">&lsaquo;</button>
+        <div class="hx-preset-select-wrap">
+          <span class="hx-micro-label">PATCH</span>
+          <select id="select-preset" class="hx-select hx-select-preset" title="24 Curated Factory Presets">
+            <option value="0">01 · FILTHY WOBBLE SUB</option>
+          </select>
+        </div>
+        <button id="btn-preset-next" class="hx-btn hx-btn-icon" title="Next Factory Preset">&rsaquo;</button>
+        <button id="btn-preset-reload" class="hx-btn hx-btn-icon hx-btn-reload" title="Reload current sound patch (keeps sequencer pattern)">&#8634;</button>
+        <button id="btn-plugin-init" class="hx-btn hx-btn-init" title="Reset plugin to blank Init state (clears pattern &amp; samples)">INIT</button>
+
+        <div class="hx-ab-group">
+          <button id="btn-ab-toggle" class="hx-btn hx-btn-ab" title="Switch A/B Comparison Buffer">
+            <span>A/B:</span><strong id="ab-slot-label">A</strong>
+          </button>
+          <button id="btn-ab-copy" class="hx-btn hx-btn-mini" title="Copy Active Slot to Alternate Buffer">COPY</button>
+        </div>
+      </div>
+
+      <!-- Recording, Loop Export & UI Switch -->
+      <div class="hx-utility-cluster">
+        <button id="btn-rec-wav" class="hx-btn hx-btn-rec" title="Toggle Lossless 24-bit Master WAV Recorder">
+          <span class="hx-led" id="led-rec"></span>
+          <span id="rec-label">REC WAV</span>
+        </button>
+        <button id="btn-export-loop" class="hx-btn" title="Export Tempo-Locked 4-Bar Stereo Loop WAV">
+          <span>EXPORT 4-BAR</span>
+        </button>
+        <button id="btn-ui-native" class="hx-btn hx-btn-ghost" title="Switch to Native JUCE Interface">
+          <span>UI: NATIVE</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================================================================
+         01 · HERO INTERACTIVE LAB VIEWPORT (4 INSTANT VIEWS)
+         ================================================================ -->
+    <section class="hx-lab-viewport" aria-label="Interactive Spectral and Groove Lab">
+      <div class="hx-lab-bar">
+        <div class="hx-tab-strip" id="lab-view-tabs" role="tablist">
+          <button class="hx-tab is-active" data-view="spectrum" role="tab" aria-selected="true">
+            <span class="hx-tab-idx">01</span>SPECTRUM 64
+          </button>
+          <button class="hx-tab" data-view="mseg" role="tab" aria-selected="false">
+            <span class="hx-tab-idx">02</span>RHYTHM LAB
+          </button>
+          <button class="hx-tab" data-view="sample" role="tab" aria-selected="false">
+            <span class="hx-tab-idx">03</span>SAMPLE LAB
+          </button>
+          <button class="hx-tab" data-view="groove" role="tab" aria-selected="false">
+            <span class="hx-tab-idx">04</span>GROOVE SEQ
+          </button>
+        </div>
+
+        <!-- Contextual Toolbar: SPECTRUM 64 -->
+        <div class="hx-lab-tools" data-tools-for="spectrum">
+          <span class="hx-tool-hint">DRAG BARS TO SCULPT 64-PARTIAL MASK &middot; <span class="hx-clr-emerald">L</span> / <span class="hx-clr-orange">R</span></span>
+          <button id="btn-spec-scope-toggle" class="hx-btn hx-btn-mini is-active" title="Toggle Oscilloscope Sub-Trace">SCOPE</button>
+          <button id="btn-spec-mask-reset" class="hx-btn hx-btn-mini" title="Reset Custom Harmonic Mask to Unity">RESET MASK</button>
+        </div>
+
+        <!-- Contextual Toolbar: RHYTHM LAB (Wobble MSEG & Sample Curves) -->
+        <div class="hx-lab-tools is-hidden" data-tools-for="mseg">
+          <div class="hx-seg-group" id="mseg-target-group">
+            <button class="hx-seg-btn is-active" data-target="wob1" data-mseg="0">W1</button>
+            <button class="hx-seg-btn" data-target="wob2" data-mseg="1">W2</button>
+            <button class="hx-seg-btn" data-target="pitch">PITCH</button>
+            <button class="hx-seg-btn" data-target="amp">AMP</button>
+          </div>
+          <div class="hx-seg-group" id="mseg-oneshot-group" title="Looping Rhythm LFO vs 1-Shot Triggered Envelope">
+            <button class="hx-seg-btn is-active" data-oneshot="0">LOOP</button>
+            <button class="hx-seg-btn" data-oneshot="1">1-SH</button>
+          </div>
+          <div class="hx-seg-group hx-mseg-presets" id="mseg-preset-group" title="Core Wobble &amp; Polyrhythmic Curve Presets">
+            <button class="hx-seg-btn is-active" data-shape="0">SINE</button>
+            <button class="hx-seg-btn" data-shape="1">SHARK</button>
+            <button class="hx-seg-btn" data-shape="4">CHOP</button>
+            <button class="hx-seg-btn" data-shape="7">PLUCK</button>
+            <button class="hx-seg-btn" data-shape="6">STUT</button>
+            <button class="hx-seg-btn hx-seg-poly" data-rhythm="tresillo" title="3+3+2 Tresillo Polyrhythm Curve">3-3-2</button>
+            <button class="hx-seg-btn hx-seg-poly" data-rhythm="poly5" title="5-Pulse Euclidean Polyrhythm Curve">5-POLY</button>
+            <button class="hx-seg-btn hx-seg-poly" data-rhythm="poly7" title="7-Pulse Berlin Euclidean Polyrhythm Curve">7-POLY</button>
+            <button class="hx-seg-btn hx-seg-poly" data-rhythm="sync" title="Syncopated UKG Bounce Curve">SYNC</button>
+          </div>
+          <button id="btn-mseg-curves-toggle" class="hx-btn hx-btn-mini is-active" title="Overlay Extracted Sample Pitch &amp; Amp Curves">CRV</button>
+          <div class="hx-seg-group is-hidden" id="mseg-curve-slot-group" title="Choose Sample Slot to Paint Curves">
+            <button class="hx-seg-btn is-active" data-curve-slot="0">SLOT A</button>
+            <button class="hx-seg-btn" data-curve-slot="1">SLOT B</button>
+          </div>
+          <button id="btn-mseg-undo" class="hx-btn hx-btn-mini" title="Undo Last Curve Edit (20-Step History)">UNDO</button>
+          <button id="btn-mseg-reset" class="hx-btn hx-btn-mini" title="Reset Active Curve to Default">RESET</button>
+        </div>
+
+        <!-- Contextual Toolbar: SAMPLE LAB -->
+        <div class="hx-lab-tools is-hidden" data-tools-for="sample">
+          <div class="hx-seg-group" id="sample-mode-presets" title="1-Click Sample Playback &amp; Cross-Synthesis Presets">
+            <button class="hx-seg-btn" data-raw-preset="rawfx" title="RAW + FX: 100% Dropped Audio Routed Through Wobble Filter, Grime, OTT &amp; Space FX">RAW + FX</button>
+            <button class="hx-seg-btn" data-raw-preset="raw" title="RAW DRY: 100% Untouched Clean Uploaded Audio (Bypasses Synth FX)">RAW DRY</button>
+            <button class="hx-seg-btn" data-raw-preset="xvocode" title="X-VOCODE: 1-Slot Sample × Synth or 2-Slot A × B Live Cross-Vocoder">X-VOCODE</button>
+            <button class="hx-seg-btn is-active" data-raw-preset="synth" title="SYNTH RESYN: Pure 64-Partial Additive Spectral Resynthesis + 100% FX">SYNTH RESYN</button>
+          </div>
+          <div class="hx-seg-group" id="sample-source-group" title="1-Click Active Synth Source (Synced with Base Spectrum)">
+            <button class="hx-seg-btn is-active" data-src="0">SAW</button>
+            <button class="hx-seg-btn" data-src="5">SLOT A</button>
+            <button class="hx-seg-btn" data-src="6">MORPH</button>
+          </div>
+          <div class="hx-seg-group" id="sample-import-mode" title="Default Analysis Mode for Dropped / Loaded Audio">
+            <button class="hx-seg-btn is-active" data-mode="harmonic">HARM</button>
+            <button class="hx-seg-btn" data-mode="modal">MODAL</button>
+          </div>
+          <button id="btn-sample-edit-curves" class="hx-btn hx-btn-mini" title="Open Drawable Extracted Pitch & Amp Curve Editor">CURVES</button>
+          <input type="file" id="input-sample-file" accept=".wav,.flac,.mp3,.aiff,.aif,.ogg,audio/*" style="display:none;">
+        </div>
+
+        <!-- Contextual Toolbar: GROOVE SEQ -->
+        <div class="hx-lab-tools is-hidden" data-tools-for="groove">
+          <div class="hx-seg-group" id="seq-edit-mode" title="Edit Perc VEL / PITCH / TIMBRE Locks, Bass HOLD/TIE, or Per-Step WOB Rate Locks">
+            <button class="hx-seg-btn is-active" data-edit="vel">VEL</button>
+            <button class="hx-seg-btn" data-edit="pitch">PITCH</button>
+            <button class="hx-seg-btn" data-edit="timbre">TIMB</button>
+            <button class="hx-seg-btn" data-edit="hold" title="Click Bass Steps to Toggle Held Note TIE">HOLD</button>
+            <button class="hx-seg-btn hx-seg-wob" data-edit="wob" title="Paint Per-Step Wobble Rate Locks (Works Mid-Hold on Tied Notes!)">WOB</button>
+          </div>
+          <div class="hx-euclid-bar" title="Bjorklund Euclidean Quick-Fill">
+            <span class="hx-micro-label">EUC</span>
+            <select id="euclid-lane" class="hx-select hx-select-mini">
+              <option value="0">KICK</option>
+              <option value="1">SNARE</option>
+              <option value="2" selected>HAT</option>
+              <option value="3">FOLEY</option>
+            </select>
+            <span class="hx-micro-label">K</span>
+            <input type="number" id="euclid-pulses" class="hx-num-input" min="0" max="16" value="5">
+            <span class="hx-micro-label">R</span>
+            <input type="number" id="euclid-rot" class="hx-num-input" min="0" max="15" value="0">
+            <button id="btn-euclid-apply" class="hx-btn hx-btn-mini">FILL</button>
+          </div>
+          <button id="btn-seq-clear" class="hx-btn hx-btn-mini">CLR</button>
+        </div>
+
+        <!-- Always-visible Telemetry Status Pill -->
+        <div class="hx-telemetry-pills">
+          <span class="hx-pill" id="pill-ott">OTT <strong>0.0dB</strong></span>
+          <span class="hx-pill" id="pill-duck">DUCK <strong>0%</strong></span>
+          <span class="hx-pill hx-pill-step" id="pill-step">STEP <strong>01</strong></span>
+        </div>
+      </div>
+
+      <!-- Lab Stage Views -->
+      <div class="hx-lab-stage">
+
+        <!-- VIEW 1: SPECTRUM 64 -->
+        <div class="hx-lab-view" id="view-spectrum">
+          <canvas id="spectral-canvas" class="hx-lab-canvas"></canvas>
+        </div>
+
+        <!-- VIEW 2: RHYTHM LAB (WOBBLE MSEG + QUICK RHYTHM JAM BAR) -->
+        <div class="hx-lab-view hx-mseg-lab-shell is-hidden" id="view-mseg">
+          <div class="hx-rhythm-jam-bar" id="mseg-jam-bar">
+            <div class="hx-jam-cluster">
+              <span class="hx-micro-label">RATE</span>
+              <div class="hx-seg-group" id="mseg-jam-rates" title="Quick Rhythm Rate Division for Active Wobble">
+                <button class="hx-seg-btn" data-div="3">1/2</button>
+                <button class="hx-seg-btn" data-div="5">1/4</button>
+                <button class="hx-seg-btn" data-div="7">1/4T</button>
+                <button class="hx-seg-btn is-active" data-div="8">1/8</button>
+                <button class="hx-seg-btn" data-div="9">1/8D</button>
+                <button class="hx-seg-btn" data-div="10">1/8T</button>
+                <button class="hx-seg-btn" data-div="11">1/16</button>
+                <button class="hx-seg-btn" data-div="12">1/16T</button>
+                <button class="hx-seg-btn" data-div="13">1/32</button>
+              </div>
+            </div>
+            <div class="hx-jam-cluster">
+              <span class="hx-micro-label">TARGET</span>
+              <div class="hx-seg-group" id="mseg-jam-dests" title="Quick Modulation Destination for Active Wobble">
+                <button class="hx-seg-btn is-active" data-dest="0">FILTER</button>
+                <button class="hx-seg-btn" data-dest="1">VOWEL</button>
+                <button class="hx-seg-btn" data-dest="2">MORPH</button>
+                <button class="hx-seg-btn" data-dest="4">FM</button>
+                <button class="hx-seg-btn" data-dest="5">ZDF</button>
+                <button class="hx-seg-btn" data-dest="6">MODAL</button>
+                <button class="hx-seg-btn" data-dest="7">VOL GATE</button>
+              </div>
+            </div>
+            <div class="hx-jam-depth">
+              <span class="hx-micro-label hx-clr-orange">DEPTH</span>
+              <input type="range" id="slider-mseg-depth" class="hx-mini-range hx-shaper-range" min="0" max="1" step="0.01" value="0.60">
+              <span class="hx-shaper-val" id="val-mseg-depth">60%</span>
+            </div>
+          </div>
+          <canvas id="mseg-canvas" class="hx-lab-canvas hx-mseg-canvas-flex"></canvas>
+        </div>
+
+        <!-- VIEW 3: SAMPLE LAB -->
+        <div class="hx-lab-view hx-sample-lab-shell is-hidden" id="view-sample">
+          <div class="hx-sample-lab-grid">
+            <!-- Slot A -->
+            <div class="hx-sample-slot" id="sample-slot-a" data-slot="0">
+              <div class="hx-slot-header">
+                <div class="hx-slot-title-group">
+                  <span class="hx-slot-badge hx-badge-emerald">SLOT A</span>
+                  <span class="hx-role-badge hx-role-mod is-hidden" id="slot-a-role" title="Cross-Synthesis Role">MOD</span>
+                  <span class="hx-slot-name" id="slot-a-name">ANALYTICAL SAW / DROP AUDIO</span>
+                </div>
+                <div class="hx-slot-actions">
+                  <button class="hx-btn hx-btn-mini hx-btn-audition" id="btn-slot-a-play" data-audition-slot="0" title="Press & Hold to Audition Slot A at Detected F0">&#9654; PLAY</button>
+                  <button class="hx-btn hx-btn-mini hx-btn-mode" id="btn-slot-a-mode" data-mode-slot="0" title="Toggle Harmonic / Modal Re-Analysis for Slot A">HARM</button>
+                  <button class="hx-btn hx-btn-mini" id="btn-slot-a-open" title="Browse & Load Audio File into Slot A">LOAD</button>
+                  <button class="hx-btn hx-btn-mini hx-btn-clear" id="btn-slot-a-clear" data-clear-slot="0" title="Clear Slot A">&times;</button>
+                </div>
+              </div>
+              <canvas id="slot-a-canvas" class="hx-slot-canvas" title="Drag [ ] to crop trim, Amber TR pill for Transient ms, or Waveform Body to scrub START / FRAME position"></canvas>
+              <div class="hx-slot-mixer" id="slot-a-mixer">
+                <div class="hx-slot-mix-item" data-reset-target="gainA" title="Slot A Output Gain (0–200%) · Double-click to reset 100%">
+                  <span class="hx-micro-label">VOL</span>
+                  <input type="range" id="slider-slot-a-gain" class="hx-mini-range hx-slot-mix-range" min="0" max="2" step="0.01" value="1">
+                  <span class="hx-slot-mix-val" id="val-slot-a-gain">100%</span>
+                </div>
+                <div class="hx-slot-mix-item" data-reset-target="tuneA" title="Slot A Pitch Tune (-24..+24 st) · Double-click to reset 0st">
+                  <span class="hx-micro-label">TUNE</span>
+                  <input type="range" id="slider-slot-a-tune" class="hx-mini-range hx-slot-mix-range" min="-24" max="24" step="1" value="0">
+                  <span class="hx-slot-mix-val" id="val-slot-a-tune">+0st</span>
+                </div>
+                <div class="hx-slot-mix-toggles">
+                  <button id="btn-slot-a-key" class="hx-slot-mini-btn is-key" title="Slot A Pitch Mode: KEY (Keyboard Track) vs ORIG (Original Pitch)">KEY</button>
+                  <button id="btn-slot-a-loop" class="hx-slot-mini-btn" title="Slot A Seamless Sustained Loop">LOOP</button>
+                </div>
+              </div>
+              <div class="hx-slot-footer">
+                <span class="hx-slot-status" id="slot-a-status">DRAG &amp; DROP WAV / FLAC / MP3 / AIFF · CLICK LOAD</span>
+                <span class="hx-slot-meta" id="slot-a-meta">F0 55.0Hz · TR 25ms</span>
+              </div>
+            </div>
+
+            <!-- Slot B -->
+            <div class="hx-sample-slot" id="sample-slot-b" data-slot="1">
+              <div class="hx-slot-header">
+                <div class="hx-slot-title-group">
+                  <span class="hx-slot-badge hx-badge-orange">SLOT B</span>
+                  <span class="hx-role-badge hx-role-car is-hidden" id="slot-b-role" title="Cross-Synthesis Role">CAR</span>
+                  <span class="hx-slot-name" id="slot-b-name">MODAL CHLADNI / DROP AUDIO</span>
+                </div>
+                <div class="hx-slot-actions">
+                  <button class="hx-btn hx-btn-mini hx-btn-audition" id="btn-slot-b-play" data-audition-slot="1" title="Press & Hold to Audition Slot B at Detected F0">&#9654; PLAY</button>
+                  <button class="hx-btn hx-btn-mini hx-btn-mode" id="btn-slot-b-mode" data-mode-slot="1" title="Toggle Harmonic / Modal Re-Analysis for Slot B">MODAL</button>
+                  <button class="hx-btn hx-btn-mini" id="btn-slot-b-open" title="Browse & Load Audio File into Slot B">LOAD</button>
+                  <button class="hx-btn hx-btn-mini hx-btn-clear" id="btn-slot-b-clear" data-clear-slot="1" title="Clear Slot B">&times;</button>
+                </div>
+              </div>
+              <canvas id="slot-b-canvas" class="hx-slot-canvas" title="Drag [ ] to crop trim, Amber TR pill for Transient ms, or Waveform Body to scrub START / FRAME position"></canvas>
+              <div class="hx-slot-mixer" id="slot-b-mixer">
+                <div class="hx-slot-mix-item" data-reset-target="gainB" title="Slot B Output Gain (0–200%) · Double-click to reset 100%">
+                  <span class="hx-micro-label">VOL</span>
+                  <input type="range" id="slider-slot-b-gain" class="hx-mini-range hx-slot-mix-range" min="0" max="2" step="0.01" value="1">
+                  <span class="hx-slot-mix-val" id="val-slot-b-gain">100%</span>
+                </div>
+                <div class="hx-slot-mix-item" data-reset-target="tuneB" title="Slot B Pitch Tune (-24..+24 st) · Double-click to reset 0st">
+                  <span class="hx-micro-label">TUNE</span>
+                  <input type="range" id="slider-slot-b-tune" class="hx-mini-range hx-slot-mix-range" min="-24" max="24" step="1" value="0">
+                  <span class="hx-slot-mix-val" id="val-slot-b-tune">+0st</span>
+                </div>
+                <div class="hx-slot-mix-toggles">
+                  <button id="btn-slot-b-key" class="hx-slot-mini-btn is-key" title="Slot B Pitch Mode: KEY (Keyboard Track) vs ORIG (Original Pitch)">KEY</button>
+                  <button id="btn-slot-b-loop" class="hx-slot-mini-btn" title="Slot B Seamless Sustained Loop">LOOP</button>
+                </div>
+              </div>
+              <div class="hx-slot-footer">
+                <span class="hx-slot-status" id="slot-b-status">DRAG &amp; DROP WAV / FLAC / MP3 / AIFF · CLICK LOAD</span>
+                <span class="hx-slot-meta" id="slot-b-meta">F0 110.0Hz · TR 25ms</span>
+              </div>
+            </div>
+
+            <!-- 2D Morph / Lorenz X-Y Pad -->
+            <div class="hx-xy-panel">
+              <div class="hx-slot-header">
+                <span class="hx-slot-badge hx-badge-amber">MORPH &times; LORENZ</span>
+                <span class="hx-slot-meta" id="xy-readout">X: 0% · Y: 25%</span>
+              </div>
+              <canvas id="xy-pad-canvas" class="hx-xy-canvas"></canvas>
+              <div class="hx-slot-footer">
+                <span>X: MORPH A&harr;B</span>
+                <span>Y: FRAME POS</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 1: Raw PCM Playback, 6-Mode A+B Cross-Synth Combiner & DRY↔FX Bypass Bar -->
+          <div class="hx-sample-combine-bar" id="sample-combine-bar">
+            <div class="hx-combine-cluster">
+              <span class="hx-micro-label">A+B</span>
+              <div class="hx-seg-group" id="sample-combine-group" title="6-Mode Slot A + Slot B Raw Audio &amp; Cross-Synthesis Combiner">
+                <button class="hx-seg-btn is-active" data-combine="0" title="Crossfade Slot A <-> Slot B via Morph">XFADE</button>
+                <button class="hx-seg-btn" data-combine="1" title="Layer Slot A + Slot B Together">LAYER</button>
+                <button class="hx-seg-btn" data-combine="2" title="Splice MOD Attack -> CAR Tail">SPLICE</button>
+                <button class="hx-seg-btn" data-combine="3" title="Ring-Modulate Slot A × Slot B">RING</button>
+                <button class="hx-seg-btn" data-combine="4" title="Cross-Vocoder: MOD Spectral Envelope Shapes CAR">VOCODE</button>
+                <button class="hx-seg-btn" data-combine="5" title="Cross-FM: MOD Modulates CAR Phase">X-FM</button>
+              </div>
+              <button id="btn-raw-swap" class="hx-btn hx-btn-mini hx-btn-swap" title="Swap MOD ⇄ CAR Roles Between Slot A &amp; Slot B">A&#8644;B</button>
+            </div>
+
+            <div class="hx-combine-toggles">
+              <button id="btn-raw-loop" class="hx-btn hx-btn-mini hx-btn-toggle is-active" title="Toggle Sustained Sample Looping">
+                <span class="hx-led is-emerald"></span><span>LOOP</span>
+              </button>
+              <button id="btn-raw-keytrack" class="hx-btn hx-btn-mini hx-btn-toggle is-active" title="Toggle Pitch Key-Tracking vs Original Pitch Playback">
+                <span class="hx-led is-emerald"></span><span id="lbl-raw-keytrack">KEY TRK</span>
+              </button>
+              <button id="btn-raw-bypass-fx" class="hx-btn hx-btn-mini hx-btn-bypass" title="Instant Bypass of Synth Grime/Filter/OTT FX on Raw Audio">
+                <span class="hx-led" id="led-raw-bypass-fx"></span><span>BYPASS FX</span>
+              </button>
+            </div>
+
+            <div class="hx-combine-sliders">
+              <div class="hx-shaper-item" title="Raw Stereo PCM vs 64-Partial Additive Synth Mix (100% = Pure Raw PCM)">
+                <span class="hx-micro-label hx-clr-emerald">RAW&harr;SYN</span>
+                <input type="range" id="slider-raw-blend" class="hx-mini-range hx-shaper-range" min="0" max="1" step="0.01" value="0">
+                <span class="hx-shaper-val" id="val-raw-blend">0%</span>
+              </div>
+              <div class="hx-shaper-item" title="Dry Clean Output vs Synth Filter/Grime/OTT FX Send (0% = Clean Dry)">
+                <span class="hx-micro-label hx-clr-amber">DRY&harr;FX</span>
+                <input type="range" id="slider-fx-send" class="hx-mini-range hx-shaper-range" min="0" max="1" step="0.01" value="1">
+                <span class="hx-shaper-val" id="val-fx-send">100%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 1.5: Pro Vocoder Sculptor Strip (visible when combineMode === 4 VOCODE) -->
+          <div class="hx-vocoder-bar is-hidden" id="sample-vocoder-bar">
+            <div class="hx-voc-flow" id="voc-flow-badge">
+              <span class="hx-role-badge hx-role-mod" id="voc-flow-mod">MOD [A]</span>
+              <span class="hx-voc-arrow" id="voc-flow-arr1">&rarr;</span>
+              <span class="hx-voc-title" id="voc-flow-title">VOC</span>
+              <span class="hx-voc-arrow" id="voc-flow-arr2">&rarr;</span>
+              <span class="hx-role-badge hx-role-car" id="voc-flow-car">CAR [SYNTH SAW]</span>
+            </div>
+            <div class="hx-voc-sliders">
+              <div class="hx-shaper-item" title="Vocoder Dry Carrier ↔ Wet Vocoded Mix (2-way synced with MORPH) · Double-click resets 85%">
+                <span class="hx-micro-label hx-clr-cyan">VOC MIX</span>
+                <input type="range" id="slider-voc-mix" class="hx-mini-range hx-shaper-range" min="0" max="1" step="0.01" value="0.85">
+                <span class="hx-shaper-val" id="val-voc-mix">85%</span>
+              </div>
+              <div class="hx-shaper-item" title="Vocoder Formant Contrast / Sharpness (0–100%) · Double-click resets 65%">
+                <span class="hx-micro-label hx-clr-amber">FOCUS</span>
+                <input type="range" id="slider-voc-focus" class="hx-mini-range hx-shaper-range" min="0" max="1" step="0.01" value="0.65">
+                <span class="hx-shaper-val" id="val-voc-focus">65%</span>
+              </div>
+              <div class="hx-shaper-item" title="Vocoder Formant Band Shift (-12..+12 bands) · Double-click resets 0.0">
+                <span class="hx-micro-label hx-clr-emerald">SHIFT</span>
+                <input type="range" id="slider-voc-shift" class="hx-mini-range hx-shaper-range" min="-12" max="12" step="0.5" value="0">
+                <span class="hx-shaper-val" id="val-voc-shift">+0.0</span>
+              </div>
+              <div class="hx-shaper-item" title="Modulator HF Throat Rasp / Sibilance Grit (0–100%) · Double-click resets 25%">
+                <span class="hx-micro-label hx-clr-orange">GRIT</span>
+                <input type="range" id="slider-voc-grit" class="hx-mini-range hx-shaper-range" min="0" max="1" step="0.01" value="0.25">
+                <span class="hx-shaper-val" id="val-voc-grit">25%</span>
+              </div>
+            </div>
+            <button id="btn-voc-audition" class="hx-btn hx-btn-mini hx-btn-audition hx-btn-voc-test" data-audition-voc="1" title="Press &amp; Hold to Audition Live Vocoder (Keeps Current Base Spectrum)">&#9654; TEST</button>
+          </div>
+
+          <!-- Row 2: Compact Inline Sample Shaper Strip (Synced 2-Way with APVTS) -->
+          <div class="hx-sample-shaper-bar" id="sample-shaper-bar">
+            <div class="hx-shaper-item">
+              <span class="hx-micro-label">FRAME</span>
+              <input type="range" class="hx-mini-range hx-shaper-range" data-mirror-param="frame_position" min="0" max="1" step="0.01" value="0">
+              <span class="hx-shaper-val" data-mirror-val="frame_position">0%</span>
+            </div>
+            <div class="hx-shaper-item">
+              <span class="hx-micro-label">SPEED</span>
+              <input type="range" class="hx-mini-range hx-shaper-range" data-mirror-param="frame_speed" min="0" max="4" step="0.05" value="1">
+              <span class="hx-shaper-val" data-mirror-val="frame_speed">1.00x</span>
+            </div>
+            <div class="hx-shaper-item">
+              <span class="hx-micro-label">MORPH</span>
+              <input type="range" class="hx-mini-range hx-shaper-range" data-mirror-param="morph_ab" min="0" max="1" step="0.01" value="0">
+              <span class="hx-shaper-val" data-mirror-val="morph_ab">0%</span>
+            </div>
+            <div class="hx-shaper-item">
+              <span class="hx-micro-label">TRANS</span>
+              <input type="range" class="hx-mini-range hx-shaper-range" data-mirror-param="transient_mix" min="0" max="1" step="0.01" value="0.35">
+              <span class="hx-shaper-val" data-mirror-val="transient_mix">35%</span>
+            </div>
+            <div class="hx-shaper-item">
+              <span class="hx-micro-label">PITCH CRV</span>
+              <input type="range" class="hx-mini-range hx-shaper-range" data-mirror-param="pitch_curve_amt" min="0" max="1" step="0.01" value="0.5">
+              <span class="hx-shaper-val" data-mirror-val="pitch_curve_amt">50%</span>
+            </div>
+            <div class="hx-shaper-item">
+              <span class="hx-micro-label">AMP CRV</span>
+              <input type="range" class="hx-mini-range hx-shaper-range" data-mirror-param="amp_curve_amt" min="0" max="1" step="0.01" value="0.5">
+              <span class="hx-shaper-val" data-mirror-val="amp_curve_amt">50%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 4: GROOVE SEQ (32 BARS + HELD-OUT TIE/HOLD NOTES) -->
+        <div class="hx-lab-view hx-groove-view hx-groove-shell is-hidden" id="view-groove">
+          <div class="hx-seq-bar-strip" id="seq-bar-strip">
+            <div class="hx-seq-bar-left">
+              <span class="hx-micro-label">BARS</span>
+              <div class="hx-seg-group" id="seq-bar-len-group" title="Pattern Bar Length (1–32 Bars / 16–512 Steps)">
+                <button class="hx-seg-btn is-active" data-bars="1">1B</button>
+                <button class="hx-seg-btn" data-bars="2">2B</button>
+                <button class="hx-seg-btn" data-bars="4">4B</button>
+                <button class="hx-seg-btn" data-bars="8">8B</button>
+                <button class="hx-seg-btn" data-bars="16">16B</button>
+                <button class="hx-seg-btn" data-bars="32">32B</button>
+              </div>
+              <div class="hx-seq-bar-actions">
+                <button id="btn-seq-add-bar" class="hx-btn hx-btn-mini" title="Append +1 Bar (up to 32)">+BAR</button>
+                <button id="btn-seq-del-bar" class="hx-btn hx-btn-mini hx-btn-del-bar is-dim" title="Delete current bar &amp; shift remaining bars left">DEL BAR</button>
+                <button id="btn-seq-dup-bars" class="hx-btn hx-btn-mini" title="Duplicate Pattern Length x2 (up to 32 Bars)">DUP &times;2</button>
+                <button id="btn-seq-copy-bar" class="hx-btn hx-btn-mini" title="Copy Current Bar to Next Bar">CPY</button>
+                <button id="btn-seq-clear-bar" class="hx-btn hx-btn-mini" title="Clear Current Bar Steps Only">CLR BAR</button>
+                <button id="btn-seq-follow" class="hx-btn hx-btn-mini hx-btn-toggle is-active" title="Auto-Follow Live Playing Bar">
+                  <span class="hx-led is-emerald"></span><span>FOLLOW</span>
+                </button>
+                <button id="btn-seq-loop-bar" class="hx-btn hx-btn-mini hx-btn-toggle hx-btn-loop-bar" title="Loop Only the Currently Selected Bar">
+                  <span class="hx-led" id="led-seq-loop-bar"></span><span>LOOP BAR</span>
+                </button>
+              </div>
+            </div>
+            <div class="hx-seq-bar-pages" id="seq-bar-pages" title="Click Bar Number to Edit &amp; Start/Jump Playback Here (Orange = Selected, Amber Ring = Loop Bar, Emerald Dot = Playing)"></div>
+          </div>
+          <div class="hx-seq-container" id="groove-seq-root">
+            <!-- Populated by groove-sequencer.js -->
+          </div>
+
+          <!-- Collapsible Bass Slot Tone Submenu Drawer (overlay — zero viewport stretch) -->
+          <div class="hx-bass-tone-drawer is-hidden" id="seq-bass-tone-drawer" aria-label="Bass Slot Tone Submenu">
+            <div class="hx-tone-drawer-head">
+              <div class="hx-tone-drawer-id">
+                <span class="hx-lane-dot hx-dot-orange" id="tone-drawer-dot"></span>
+                <span class="hx-tone-drawer-title" id="tone-drawer-title">B1 MAIN &middot; SLOT TONE</span>
+              </div>
+              <div class="hx-tone-drawer-actions">
+                <button id="btn-tone-mute" class="hx-btn hx-btn-mini" title="Mute / Unmute Active Bass Slot">MUTE</button>
+                <button id="btn-tone-solo" class="hx-btn hx-btn-mini" title="Solo Active Bass Slot">SOLO</button>
+                <button id="btn-tone-reset" class="hx-btn hx-btn-mini" title="Reset Active Bass Slot Tone to Default">RESET TONE</button>
+                <button id="btn-tone-close" class="hx-btn hx-btn-mini hx-btn-clear" title="Close Tone Drawer">&times;</button>
+              </div>
+            </div>
+            <div class="hx-tone-capture-bar" id="tone-capture-bar">
+              <span class="hx-tone-capture-status is-live" id="tone-capture-status">LIVE &middot; FOLLOWING KEYBOARD</span>
+              <div class="hx-tone-capture-actions">
+                <button id="btn-tone-capture" class="hx-btn hx-btn-mini hx-btn-capture-patch" title="Capture current live keyboard patch, chords, curves &amp; FX into active Bass Slot">CAPTURE PATCH</button>
+                <button id="btn-tone-follow" class="hx-btn hx-btn-mini hx-btn-follow-live" title="Release captured patch &amp; reset slot tone to match live keyboard 1:1">FOLLOW LIVE</button>
+              </div>
+            </div>
+            <div class="hx-tone-grid">
+              <div class="hx-tone-field hx-tone-field-select" title="Per-Slot Oscillator / Sample Source Override">
+                <span class="hx-micro-label">SOURCE</span>
+                <select id="ctrl-tone-source" class="hx-select hx-select-mini hx-tone-select">
+                  <option value="-1">FOLLOW PATCH</option>
+                  <option value="7">SUB SINE</option>
+                  <option value="0">SAW</option>
+                  <option value="1">SQUARE</option>
+                  <option value="2">REESE</option>
+                  <option value="3">PULSE</option>
+                  <option value="4">FM BELL</option>
+                  <option value="5">SLOT A</option>
+                  <option value="6">MORPH A&harr;B</option>
+                  <option value="8">RAW A/B</option>
+                </select>
+              </div>
+              <div class="hx-tone-field" title="Slot Transpose (-24..+24 st) · Double-click to reset">
+                <span class="hx-micro-label">TRANS</span>
+                <input type="range" id="slider-tone-transpose" class="hx-mini-range hx-tone-range" min="-24" max="24" step="1" value="0">
+                <span class="hx-tone-val" id="val-tone-transpose">+0st</span>
+              </div>
+              <div class="hx-tone-field" title="Slot Level (0–150%) · Double-click to reset">
+                <span class="hx-micro-label">LEVEL</span>
+                <input type="range" id="slider-tone-level" class="hx-mini-range hx-tone-range" min="0" max="1.5" step="0.01" value="1">
+                <span class="hx-tone-val" id="val-tone-level">100%</span>
+              </div>
+              <div class="hx-tone-field" title="Slot Stereo Pan (L..C..R) · Double-click to reset">
+                <span class="hx-micro-label">PAN</span>
+                <input type="range" id="slider-tone-pan" class="hx-mini-range hx-tone-range" min="-1" max="1" step="0.02" value="0">
+                <span class="hx-tone-val" id="val-tone-pan">C</span>
+              </div>
+              <div class="hx-tone-field" title="Slot Cutoff Offset (-4..+4 oct) · Double-click to reset">
+                <span class="hx-micro-label">CUTOFF</span>
+                <input type="range" id="slider-tone-cutoff" class="hx-mini-range hx-tone-range" min="-4" max="4" step="0.05" value="0">
+                <span class="hx-tone-val" id="val-tone-cutoff">+0.0o</span>
+              </div>
+              <div class="hx-tone-field" title="Slot Resonance Offset (-50..+50%) · Double-click to reset">
+                <span class="hx-micro-label">RES</span>
+                <input type="range" id="slider-tone-res" class="hx-mini-range hx-tone-range" min="-0.5" max="0.5" step="0.01" value="0">
+                <span class="hx-tone-val" id="val-tone-res">+0%</span>
+              </div>
+              <div class="hx-tone-field" title="Slot Amp Decay Scale (0.15..3.0x) · Double-click to reset">
+                <span class="hx-micro-label">DECAY</span>
+                <input type="range" id="slider-tone-decay" class="hx-mini-range hx-tone-range" min="0.15" max="3" step="0.05" value="1">
+                <span class="hx-tone-val" id="val-tone-decay">1.00x</span>
+              </div>
+              <div class="hx-tone-field" title="Slot Sub Anchor Blend (0–100%) · Double-click to reset">
+                <span class="hx-micro-label">SUB</span>
+                <input type="range" id="slider-tone-sub" class="hx-mini-range hx-tone-range" min="0" max="1" step="0.01" value="1">
+                <span class="hx-tone-val" id="val-tone-sub">100%</span>
+              </div>
+              <div class="hx-tone-field" title="Slot Spectral FM Offset (0–100%) · Double-click to reset">
+                <span class="hx-micro-label">FM</span>
+                <input type="range" id="slider-tone-fm" class="hx-mini-range hx-tone-range" min="0" max="1" step="0.01" value="0">
+                <span class="hx-tone-val" id="val-tone-fm">0%</span>
+              </div>
+              <div class="hx-tone-field" title="Slot Modal Warp Offset (0–100%) · Double-click to reset">
+                <span class="hx-micro-label">MODAL</span>
+                <input type="range" id="slider-tone-modal" class="hx-mini-range hx-tone-range" min="0" max="1" step="0.01" value="0">
+                <span class="hx-tone-val" id="val-tone-modal">0%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================================================================
+         02 · ALWAYS-VISIBLE PERFORMANCE STRIP
+         ================================================================ -->
+    <section class="hx-perf-strip" aria-label="Macro Performance Strip">
+      <!-- 4 Oversized Tactile Macro Dials -->
+      <div class="hx-perf-macros">
+        <div class="hx-macro-slot" id="knob-macro_wobble" data-param="macro_wobble"></div>
+        <div class="hx-macro-slot" id="knob-macro_grime" data-param="macro_grime"></div>
+        <div class="hx-macro-slot" id="knob-macro_formant" data-param="macro_formant"></div>
+        <div class="hx-macro-slot" id="knob-macro_modal" data-param="macro_modal"></div>
+      </div>
+
+      <!-- Instant Clickable / Hotkey Wobble Rate Performance Buttons -->
+      <div class="hx-perf-rates">
+        <div class="hx-perf-rates-head">
+          <span class="hx-micro-label">LIVE WOBBLE RATE SWITCH</span>
+          <span class="hx-hotkey-note">KEYS [1&ndash;6] · PHASE-LOCKED</span>
+        </div>
+        <div class="hx-rate-grid" id="wobble-rate-pads">
+          <button class="hx-rate-pad" data-rate="1/2" data-div-index="3">
+            <span class="hx-rate-key">1</span><strong>1/2</strong>
+          </button>
+          <button class="hx-rate-pad" data-rate="1/4" data-div-index="5">
+            <span class="hx-rate-key">2</span><strong>1/4</strong>
+          </button>
+          <button class="hx-rate-pad is-active" data-rate="1/8" data-div-index="8">
+            <span class="hx-rate-key">3</span><strong>1/8</strong>
+          </button>
+          <button class="hx-rate-pad" data-rate="1/8T" data-div-index="10">
+            <span class="hx-rate-key">4</span><strong>1/8T</strong>
+          </button>
+          <button class="hx-rate-pad" data-rate="1/16" data-div-index="11">
+            <span class="hx-rate-key">5</span><strong>1/16</strong>
+          </button>
+          <button class="hx-rate-pad" data-rate="1/32" data-div-index="13">
+            <span class="hx-rate-key">6</span><strong>1/32</strong>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sidechain Duck + Master Trim + Limiter + Output Meters -->
+      <div class="hx-perf-master">
+        <div id="knob-kick_duck_amount" data-param="kick_duck_amount"></div>
+        <div id="knob-master_trim_db" data-param="master_trim_db"></div>
+        <div class="hx-master-aux">
+          <button id="btn-limiter_enable" class="hx-btn hx-btn-toggle is-active" data-param="limiter_enable" title="Hermite True-Peak Master Limiter (-0.1 dBFS)">
+            <span class="hx-led is-emerald"></span>
+            <span>LIMIT</span>
+          </button>
+          <div class="hx-stereo-meters" aria-label="Master Stereo Output Level">
+            <div class="hx-meter-row">
+              <span>L</span>
+              <div class="hx-meter-track"><div class="hx-meter-fill hx-meter-l" id="meter-out-l"></div></div>
+            </div>
+            <div class="hx-meter-row">
+              <span>R</span>
+              <div class="hx-meter-track"><div class="hx-meter-fill hx-meter-r" id="meter-out-r"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         03 · TABBED SYNTHESIS DECKS (ALL 86 APVTS PARAMETERS)
+         ================================================================ -->
+    <section class="hx-synth-decks" aria-label="Synthesis Parameter Decks">
+      <div class="hx-deck-tabs-bar">
+        <div class="hx-tab-strip" id="synth-deck-tabs" role="tablist">
+          <button class="hx-tab is-active" data-deck="additive" role="tab" aria-selected="true">
+            <span class="hx-tab-idx">D1</span>ADDITIVE &amp; MODAL
+          </button>
+          <button class="hx-tab" data-deck="spectral" role="tab" aria-selected="false">
+            <span class="hx-tab-idx">D2</span>SPECTRAL &amp; GRIME
+          </button>
+          <button class="hx-tab" data-deck="perc" role="tab" aria-selected="false">
+            <span class="hx-tab-idx">D3</span>MICRO-PERC
+          </button>
+          <button class="hx-tab" data-deck="mod" role="tab" aria-selected="false">
+            <span class="hx-tab-idx">D4</span>MOD &amp; LORENZ
+          </button>
+        </div>
+        <div class="hx-deck-hint">SHIFT+DRAG FINE &middot; DBL-CLICK RESET &middot; RIGHT-CLICK MENU &middot; SCROLL SUPPORT</div>
+      </div>
+
+      <!-- Live Interactive Signal Chain Schematic Bar -->
+      <div class="hx-signal-chain-bar" id="signal-chain-bar" aria-label="Live DSP Signal Routing Schematic">
+        <span class="hx-micro-label hx-sig-kicker">PATH</span>
+        <button class="hx-sig-node is-active" id="sig-node-src" data-jump-view="sample" title="Active Audio Source — Click to open 03 SAMPLE LAB">
+          <span class="hx-sig-key">SRC</span>
+          <strong class="hx-sig-val" id="sig-val-src">SAW</strong>
+        </button>
+        <span class="hx-sig-arrow">&rarr;</span>
+        <button class="hx-sig-node is-active" id="sig-node-add" data-jump-deck="additive" title="64-Partial Additive &amp; Modal Bank — Click to open D1">
+          <span class="hx-sig-key">ADD 64</span>
+          <strong class="hx-sig-val" id="sig-val-add">ON</strong>
+        </button>
+        <span class="hx-sig-arrow">&rarr;</span>
+        <button class="hx-sig-node is-active" id="sig-node-spec" data-jump-deck="spectral" title="Spectral Filter &amp; Formant Sculptor — Click to open D2">
+          <span class="hx-sig-key">SPEC FLT</span>
+          <strong class="hx-sig-val" id="sig-val-spec">LP24</strong>
+        </button>
+        <span class="hx-sig-arrow">&rarr;</span>
+        <button class="hx-sig-node is-active" id="sig-node-fx" data-jump-deck="spectral" title="ZDF Filter, 4x Grime, OTT &amp; Space FX Rack — Click to open D2">
+          <span class="hx-sig-key">FX RACK</span>
+          <strong class="hx-sig-val" id="sig-val-fx">FX 100%</strong>
+        </button>
+        <span class="hx-sig-arrow hx-sig-plus">+</span>
+        <button class="hx-sig-node is-active" id="sig-node-perc" data-jump-deck="perc" title="4-Lane Micro-Percussion Engine — Click to open D3">
+          <span class="hx-sig-key">PERC</span>
+          <strong class="hx-sig-val" id="sig-val-perc">ON</strong>
+        </button>
+        <span class="hx-sig-arrow">&rarr;</span>
+        <button class="hx-sig-node is-active" id="sig-node-lim" data-toggle-param="limiter_enable" title="True-Peak Master Limiter — Click to toggle">
+          <span class="hx-sig-key">LIM</span>
+          <strong class="hx-sig-val" id="sig-val-lim">ON</strong>
+        </button>
+      </div>
+
+      <div class="hx-deck-body">
+
+        <!-- ============================================================
+             TAB D1: ADDITIVE & MODAL (Deck 02 — 20 parameters)
+             ============================================================ -->
+        <div class="hx-deck-pane hx-grid-additive" id="deck-additive">
+          <!-- Card 1: Voice, Chord Stack & Sub Anchor -->
+          <div class="hx-card">
+            <div class="hx-card-head">
+              <span class="hx-card-num">02A</span>
+              <span class="hx-card-title">BASS VOICE · CHORD &amp; SUB</span>
+            </div>
+            <div class="hx-ctrl-row hx-ctrl-row-spaced">
+              <div class="hx-field">
+                <span class="hx-micro-label">VOICE</span>
+                <div class="hx-seg-group" id="seg-bass_voice_mode" data-param="bass_voice_mode">
+                  <button class="hx-seg-btn is-active" data-val="0">MONO</button>
+                  <button class="hx-seg-btn" data-val="1">POLY 8</button>
+                </div>
+              </div>
+              <div class="hx-field hx-field-grow">
+                <span class="hx-micro-label">CHORD STACK</span>
+                <select id="ctrl-bass_chord_mode" data-param="bass_chord_mode" class="hx-select hx-select-mini hx-select-full">
+                  <option value="0">SINGLE</option>
+                  <option value="1">OCTAVE</option>
+                  <option value="2">POWER 5TH</option>
+                  <option value="3">MINOR 7TH</option>
+                  <option value="4">MINOR 9TH</option>
+                </select>
+              </div>
+              <div class="hx-field">
+                <span class="hx-micro-label">SUB LOCK</span>
+                <button id="btn-sub_lock_enable" class="hx-btn hx-btn-mini hx-btn-toggle is-active" data-param="sub_lock_enable">
+                  <span class="hx-led is-emerald"></span><span>MONO</span>
+                </button>
+              </div>
+              <div class="hx-field" title="Bass Voice Octave Shift (0 / -1 Oct)">
+                <span class="hx-micro-label">OCT</span>
+                <div class="hx-seg-group" id="seg-sub_octave" data-param="sub_octave" title="Bass Voice Octave Shift (0 / -1 Oct)">
+                  <button class="hx-seg-btn is-active" data-val="0">0</button>
+                  <button class="hx-seg-btn" data-val="1">-1</button>
+                </div>
+              </div>
+            </div>
+            <div class="hx-knobs-row">
+              <div id="knob-bass_level" data-param="bass_level"></div>
+              <div id="knob-bass_glide_ms" data-param="bass_glide_ms"></div>
+              <div id="knob-sub_level" data-param="sub_level"></div>
+            </div>
+          </div>
+
+          <!-- Card 2: Spectral Source & Resynthesis Morph -->
+          <div class="hx-card" id="card-02b">
+            <div class="hx-card-head">
+              <span class="hx-card-num">02B</span>
+              <span class="hx-card-title">SPECTRAL SOURCE &amp; CURVES</span>
+              <span class="hx-card-status is-hidden" id="status-card-02b"></span>
+            </div>
+            <div class="hx-ctrl-row">
+              <div class="hx-field hx-field-grow">
+                <span class="hx-micro-label">BASE SPECTRUM</span>
+                <select id="ctrl-base_spectrum" data-param="base_spectrum" class="hx-select hx-select-full">
+                  <option value="0">SAW HARMONIC</option>
+                  <option value="1">SQUARE ODD</option>
+                  <option value="2">REESE DETUNE</option>
+                  <option value="3">PULSE NARROW</option>
+                  <option value="4">FM BELL</option>
+                  <option value="5">SAMPLE SLOT A</option>
+                  <option value="6">MORPH SLOT A &harr; B</option>
+                </select>
+              </div>
+            </div>
+            <div class="hx-knobs-row">
+              <div id="knob-frame_position" data-param="frame_position"></div>
+              <div id="knob-frame_speed" data-param="frame_speed"></div>
+              <div id="knob-morph_ab" data-param="morph_ab"></div>
+              <div id="knob-pitch_curve_amt" data-param="pitch_curve_amt"></div>
+              <div id="knob-amp_curve_amt" data-param="amp_curve_amt"></div>
+              <div id="knob-transient_mix" data-param="transient_mix"></div>
+            </div>
+          </div>
+
+          <!-- Card 3: Modal Manifold & Stereo Spread -->
+          <div class="hx-card" id="card-02c">
+            <div class="hx-card-head">
+              <span class="hx-card-num">02C</span>
+              <span class="hx-card-title">MODAL MANIFOLD &amp; STEREO 64</span>
+              <span class="hx-card-status is-hidden" id="status-card-02c"></span>
+            </div>
+            <div class="hx-ctrl-row hx-ctrl-row-spaced">
+              <div class="hx-field hx-field-grow">
+                <span class="hx-micro-label">MANIFOLD</span>
+                <select id="ctrl-manifold_type" data-param="manifold_type" class="hx-select hx-select-full">
+                  <option value="0">CHLADNI PLATE</option>
+                  <option value="1">EULER BEAM</option>
+                  <option value="2">VOCAL TRACT</option>
+                  <option value="3">POINCARE HORN</option>
+                  <option value="4">DIFFUSE EMT</option>
+                  <option value="5">SAMPLE MODAL</option>
+                </select>
+              </div>
+              <div class="hx-field hx-field-grow">
+                <span class="hx-micro-label">SPREAD MODE</span>
+                <select id="ctrl-stereo_spread_mode" data-param="stereo_spread_mode" class="hx-select hx-select-full">
+                  <option value="0">MONO</option>
+                  <option value="1">GOLDEN ANGLE</option>
+                  <option value="2">ODD / EVEN</option>
+                  <option value="3">REESE DETUNE</option>
+                </select>
+              </div>
+            </div>
+            <div class="hx-knobs-row">
+              <div id="knob-modal_warp" data-param="modal_warp"></div>
+              <div id="knob-harmonic_stretch" data-param="harmonic_stretch"></div>
+              <div id="knob-odd_even_tilt" data-param="odd_even_tilt"></div>
+              <div id="knob-stereo_width" data-param="stereo_width"></div>
+              <div id="knob-partial_detune" data-param="partial_detune"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================================================
+             TAB D2: SPECTRAL & GRIME (Deck 03 + Deck 05 — 17 parameters)
+             ============================================================ -->
+        <div class="hx-deck-pane hx-grid-spectral is-hidden" id="deck-spectral">
+          <!-- Card 1: Spectral Sculptor (Deck 03 — 8 params) -->
+          <div class="hx-card" id="card-03">
+            <div class="hx-card-head">
+              <span class="hx-card-num">03</span>
+              <span class="hx-card-title">SPECTRAL SCULPTOR &amp; FORMANT FM</span>
+              <span class="hx-card-status is-hidden" id="status-card-03"></span>
+            </div>
+            <div class="hx-ctrl-row hx-ctrl-row-spaced">
+              <div class="hx-field hx-field-grow">
+                <span class="hx-micro-label">SPECTRAL FILTER</span>
+                <select id="ctrl-spec_filter_mode" data-param="spec_filter_mode" class="hx-select hx-select-full">
+                  <option value="0">LP24 SPECTRAL</option>
+                  <option value="1">LP96 BRICKWALL</option>
+                  <option value="2">BANDPASS</option>
+                  <option value="3">VOWEL FORMANT</option>
+                  <option value="4">SPECTRAL COMB</option>
+                  <option value="5">SPECTRAL PHASER</option>
+                </select>
+              </div>
+              <div class="hx-field">
+                <span class="hx-micro-label">FM RATIO</span>
+                <select id="ctrl-spectral_fm_ratio" data-param="spectral_fm_ratio" class="hx-select">
+                  <option value="0">0.5x</option>
+                  <option value="1">1.0x</option>
+                  <option value="2">1.5x</option>
+                  <option value="3" selected>2.0x</option>
+                  <option value="4">3.0x</option>
+                  <option value="5">4.0x</option>
+                  <option value="6">PHI</option>
+                  <option value="7">2.72x</option>
+                </select>
+              </div>
+            </div>
+            <div class="hx-knobs-row">
+              <div id="knob-spec_cutoff" data-param="spec_cutoff"></div>
+              <div id="knob-spec_resonance" data-param="spec_resonance"></div>
+              <div id="knob-formant_vowel" data-param="formant_vowel"></div>
+              <div id="knob-formant_shift" data-param="formant_shift"></div>
+              <div id="knob-spectral_fm_depth" data-param="spectral_fm_depth"></div>
+              <div id="knob-spectral_blur" data-param="spectral_blur"></div>
+            </div>
+          </div>
+
+          <!-- Card 2: ZDF Wasp Filter & 4x Oversampled Grime Chain (Deck 05 — 10 params) -->
+          <div class="hx-card" id="card-05">
+            <div class="hx-card-head">
+              <span class="hx-card-num">05</span>
+              <span class="hx-card-title">ZDF WASP FILTER · 4&times; GRIME · OTT &amp; SPACE</span>
+              <span class="hx-card-status is-hidden" id="status-card-05"></span>
+            </div>
+            <div class="hx-ctrl-row hx-ctrl-row-spaced">
+              <div class="hx-field hx-field-grow">
+                <span class="hx-micro-label">ZDF MODE</span>
+                <select id="ctrl-zdf_filter_mode" data-param="zdf_filter_mode" class="hx-select hx-select-full">
+                  <option value="0">LP12 WASP</option>
+                  <option value="1" selected>LP24 FAT CMOS</option>
+                  <option value="2">LP + NOTCH</option>
+                  <option value="3">DOUBLE NOTCH</option>
+                  <option value="4">BP24 RESONANT</option>
+                  <option value="5">HP24 TIGHT</option>
+                </select>
+              </div>
+              <div class="hx-field hx-field-grow">
+                <span class="hx-micro-label">GRIME SHAPER</span>
+                <select id="ctrl-grime_mode" data-param="grime_mode" class="hx-select hx-select-full">
+                  <option value="0">TUBE ASYM</option>
+                  <option value="1">WEST WAVEFOLD</option>
+                  <option value="2">HARD SCREAM</option>
+                  <option value="3">OCTAVE FUZZ</option>
+                  <option value="4">BIT + SRR</option>
+                </select>
+              </div>
+              <div class="hx-field hx-field-grow">
+                <span class="hx-micro-label">SPACE ENGINE</span>
+                <select id="ctrl-space_mode" data-param="space_mode" class="hx-select hx-select-full">
+                  <option value="0">DIM CHORUS</option>
+                  <option value="1">DUB ECHO (SYNC)</option>
+                  <option value="2">METALLIC SLAP</option>
+                </select>
+              </div>
+              <div class="hx-field">
+                <span class="hx-micro-label">&lt;110Hz</span>
+                <button id="btn-grime_sub_bypass" class="hx-btn hx-btn-mini hx-btn-toggle is-active" data-param="grime_sub_bypass" title="Bypass Distortion Below 110 Hz Crossover">
+                  <span class="hx-led is-emerald"></span><span>CLEAN</span>
+                </button>
+              </div>
+            </div>
+            <div class="hx-knobs-row">
+              <div id="knob-zdf_cutoff" data-param="zdf_cutoff"></div>
+              <div id="knob-zdf_resonance" data-param="zdf_resonance"></div>
+              <div id="knob-grime_drive" data-param="grime_drive"></div>
+              <div id="knob-grime_tone" data-param="grime_tone"></div>
+              <div id="knob-ott_smash" data-param="ott_smash"></div>
+              <div id="knob-chorus_mix" data-param="chorus_mix"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================================================
+             TAB D3: MICRO-PERC (Deck 06 — 19 parameters)
+             ============================================================ -->
+        <div class="hx-deck-pane hx-grid-perc is-hidden" id="deck-perc">
+          <!-- Perc Master Bus -->
+          <div class="hx-card hx-card-perc-bus" id="card-06">
+            <div class="hx-card-head">
+              <span class="hx-card-num">06</span>
+              <span class="hx-card-title">PERC BUS</span>
+              <span class="hx-card-status is-hidden" id="status-card-06"></span>
+            </div>
+            <div class="hx-knobs-row hx-knobs-perc-bus">
+              <div id="knob-perc_master_level" data-param="perc_master_level"></div>
+              <div id="knob-perc_grime_drive" data-param="perc_grime_drive"></div>
+              <div id="knob-perc_room_mix" data-param="perc_room_mix"></div>
+            </div>
+          </div>
+
+          <!-- Lane 0: Kick -->
+          <div class="hx-card hx-card-lane">
+            <div class="hx-card-head">
+              <span class="hx-lane-dot hx-dot-orange"></span>
+              <span class="hx-card-title">KICK</span>
+              <button class="hx-btn hx-btn-mini hx-trig-inline" data-perc-lane="0">TRIG</button>
+            </div>
+            <div class="hx-knobs-grid-2x2">
+              <div id="knob-kick_pitch" data-param="kick_pitch"></div>
+              <div id="knob-kick_decay" data-param="kick_decay"></div>
+              <div id="knob-kick_punch" data-param="kick_punch"></div>
+              <div id="knob-kick_level" data-param="kick_level"></div>
+            </div>
+          </div>
+
+          <!-- Lane 1: Snare / Rim -->
+          <div class="hx-card hx-card-lane">
+            <div class="hx-card-head">
+              <span class="hx-lane-dot hx-dot-amber"></span>
+              <span class="hx-card-title">SNARE / RIM</span>
+              <button class="hx-btn hx-btn-mini hx-trig-inline" data-perc-lane="1">TRIG</button>
+            </div>
+            <div class="hx-knobs-grid-2x2">
+              <div id="knob-snare_pitch" data-param="snare_pitch"></div>
+              <div id="knob-snare_decay" data-param="snare_decay"></div>
+              <div id="knob-snare_snap" data-param="snare_snap"></div>
+              <div id="knob-snare_level" data-param="snare_level"></div>
+            </div>
+          </div>
+
+          <!-- Lane 2: Hat / Metal -->
+          <div class="hx-card hx-card-lane">
+            <div class="hx-card-head">
+              <span class="hx-lane-dot hx-dot-emerald"></span>
+              <span class="hx-card-title">HAT / METAL</span>
+              <button class="hx-btn hx-btn-mini hx-trig-inline" data-perc-lane="2">TRIG</button>
+            </div>
+            <div class="hx-knobs-grid-2x2">
+              <div id="knob-hat_pitch" data-param="hat_pitch"></div>
+              <div id="knob-hat_decay" data-param="hat_decay"></div>
+              <div id="knob-hat_metal" data-param="hat_metal"></div>
+              <div id="knob-hat_level" data-param="hat_level"></div>
+            </div>
+          </div>
+
+          <!-- Lane 3: Foley / Modal -->
+          <div class="hx-card hx-card-lane hx-card-foley">
+            <div class="hx-card-head">
+              <span class="hx-lane-dot hx-dot-cyan"></span>
+              <span class="hx-card-title">FOLEY / MODAL</span>
+              <button class="hx-btn hx-btn-mini hx-trig-inline" data-perc-lane="3">TRIG</button>
+            </div>
+            <div class="hx-foley-strip" id="foley-archetype-strip" title="Foley Physical Material Archetype (snaps CHARACTER knob)">
+              <button class="hx-foley-pill" data-foley-val="0.10" data-zone="0">WOOD</button>
+              <button class="hx-foley-pill" data-foley-val="0.31" data-zone="1">CRACK</button>
+              <button class="hx-foley-pill is-active" data-foley-val="0.53" data-zone="2">DROP</button>
+              <button class="hx-foley-pill" data-foley-val="0.74" data-zone="3">GLASS</button>
+              <button class="hx-foley-pill" data-foley-val="0.92" data-zone="4">METAL</button>
+            </div>
+            <div class="hx-knobs-grid-2x2">
+              <div id="knob-foley_pitch" data-param="foley_pitch"></div>
+              <div id="knob-foley_decay" data-param="foley_decay"></div>
+              <div id="knob-foley_modal" data-param="foley_modal"></div>
+              <div id="knob-foley_level" data-param="foley_level"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================================================
+             TAB D4: MOD & LORENZ (Deck 04 — 17 parameters)
+             ============================================================ -->
+        <div class="hx-deck-pane hx-grid-mod is-hidden" id="deck-mod">
+          <!-- Wobble 1 -->
+          <div class="hx-card" id="card-04a">
+            <div class="hx-card-head">
+              <span class="hx-card-num">04A</span>
+              <span class="hx-card-title">WOBBLE 1 MSEG</span>
+              <span class="hx-card-status is-hidden" id="status-card-04a"></span>
+            </div>
+            <div class="hx-ctrl-row hx-ctrl-row-spaced">
+              <div class="hx-field hx-field-grow">
+                <span class="hx-micro-label">SHAPE</span>
+                <select id="ctrl-wobble1_shape" data-param="wobble1_shape" class="hx-select hx-select-full">
+                  <option value="0">SINE WUB</option>
+                  <option value="1">SHARKFIN</option>
+                  <option value="2">SAW DROP</option>
+                  <option value="3">TRIPLET WOB</option>
+                  <option value="4">RIDDIM CHOP</option>
+                  <option value="5">NEURO SWELL</option>
+                  <option value="6">STUTTER</option>
+                  <option value="7">PLUCK</option>
+                </select>
+              </div>
+              <div class="hx-field">
+                <span class="hx-micro-label">RATE DIV</span>
+                <select id="ctrl-wobble1_rate_div" data-param="wobble1_rate_div" class="hx-select">
+                  <option value="0">4/1</option>
+                  <option value="1">2/1</option>
+                  <option value="2">1/1</option>
+                  <option value="3">1/2</option>
+                  <option value="4">1/2T</option>
+                  <option value="5">1/4</option>
+                  <option value="6">1/4D</option>
+                  <option value="7">1/4T</option>
+                  <option value="8" selected>1/8</option>
+                  <option value="9">1/8D</option>
+                  <option value="10">1/8T</option>
+                  <option value="11">1/16</option>
+                  <option value="12">1/16T</option>
+                  <option value="13">1/32</option>
+                  <option value="14">1/64</option>
+                  <option value="15">FREE HZ</option>
+                </select>
+              </div>
+              <div class="hx-field hx-field-grow">
+                <span class="hx-micro-label">DEST</span>
+                <select id="ctrl-wobble1_dest" data-param="wobble1_dest" class="hx-select hx-select-full">
+                  <option value="0" selected>SPEC CUTOFF</option>
+                  <option value="1">FORMANT VOWEL</option>
+                  <option value="2">MORPH A&harr;B</option>
+                  <option value="3">FRAME POS</option>
+                  <option value="4">SPECTRAL FM</option>
+                  <option value="5">ZDF CUTOFF</option>
+                  <option value="6">MODAL WARP</option>
+                  <option value="7">BASS LEVEL</option>
+                </select>
+              </div>
+            </div>
+            <div class="hx-knobs-row">
+              <div id="knob-wobble1_depth" data-param="wobble1_depth"></div>
+              <div id="knob-wobble1_free_hz" data-param="wobble1_free_hz"></div>
+            </div>
+          </div>
+
+          <!-- Wobble 2 -->
+          <div class="hx-card" id="card-04b">
+            <div class="hx-card-head">
+              <span class="hx-card-num">04B</span>
+              <span class="hx-card-title">WOBBLE 2 MSEG</span>
+              <span class="hx-card-status is-hidden" id="status-card-04b"></span>
+            </div>
+            <div class="hx-ctrl-row hx-ctrl-row-spaced">
+              <div class="hx-field hx-field-grow">
+                <span class="hx-micro-label">SHAPE</span>
+                <select id="ctrl-wobble2_shape" data-param="wobble2_shape" class="hx-select hx-select-full">
+                  <option value="0">SINE WUB</option>
+                  <option value="1" selected>SHARKFIN</option>
+                  <option value="2">SAW DROP</option>
+                  <option value="3">TRIPLET WOB</option>
+                  <option value="4">RIDDIM CHOP</option>
+                  <option value="5">NEURO SWELL</option>
+                  <option value="6">STUTTER</option>
+                  <option value="7">PLUCK</option>
+                </select>
+              </div>
+              <div class="hx-field">
+                <span class="hx-micro-label">RATE DIV</span>
+                <select id="ctrl-wobble2_rate_div" data-param="wobble2_rate_div" class="hx-select">
+                  <option value="0">4/1</option>
+                  <option value="1">2/1</option>
+                  <option value="2">1/1</option>
+                  <option value="3">1/2</option>
+                  <option value="4">1/2T</option>
+                  <option value="5" selected>1/4</option>
+                  <option value="6">1/4D</option>
+                  <option value="7">1/4T</option>
+                  <option value="8">1/8</option>
+                  <option value="9">1/8D</option>
+                  <option value="10">1/8T</option>
+                  <option value="11">1/16</option>
+                  <option value="12">1/16T</option>
+                  <option value="13">1/32</option>
+                  <option value="14">1/64</option>
+                  <option value="15">FREE HZ</option>
+                </select>
+              </div>
+              <div class="hx-field hx-field-grow">
+                <span class="hx-micro-label">DEST</span>
+                <select id="ctrl-wobble2_dest" data-param="wobble2_dest" class="hx-select hx-select-full">
+                  <option value="0">SPEC CUTOFF</option>
+                  <option value="1" selected>FORMANT VOWEL</option>
+                  <option value="2">MORPH A&harr;B</option>
+                  <option value="3">FRAME POS</option>
+                  <option value="4">SPECTRAL FM</option>
+                  <option value="5">ZDF CUTOFF</option>
+                  <option value="6">MODAL WARP</option>
+                  <option value="7">BASS LEVEL</option>
+                </select>
+              </div>
+            </div>
+            <div class="hx-knobs-row">
+              <div id="knob-wobble2_depth" data-param="wobble2_depth"></div>
+            </div>
+          </div>
+
+          <!-- Lorenz 3D Chaos Attractor -->
+          <div class="hx-card" id="card-04c">
+            <div class="hx-card-head">
+              <span class="hx-card-num">04C</span>
+              <span class="hx-card-title">3D LORENZ CHAOS</span>
+              <span class="hx-card-status is-hidden" id="status-card-04c"></span>
+            </div>
+            <div class="hx-ctrl-row">
+              <div class="hx-field hx-field-grow">
+                <span class="hx-micro-label">ROUTING DEST</span>
+                <select id="ctrl-lorenz_dest" data-param="lorenz_dest" class="hx-select hx-select-full">
+                  <option value="0">MORPH + FRAME</option>
+                  <option value="1">FORMANT + SHIFT</option>
+                  <option value="2">MODAL + DETUNE</option>
+                  <option value="3">SPEC FM + BLUR</option>
+                  <option value="4">CUTOFF + RES</option>
+                </select>
+              </div>
+            </div>
+            <div class="hx-knobs-row">
+              <div id="knob-lorenz_rate" data-param="lorenz_rate"></div>
+              <div id="knob-lorenz_chaos" data-param="lorenz_chaos"></div>
+              <div id="knob-lorenz_depth" data-param="lorenz_depth"></div>
+            </div>
+          </div>
+
+          <!-- Bass Envelope ADSR -->
+          <div class="hx-card">
+            <div class="hx-card-head">
+              <span class="hx-card-num">04D</span>
+              <span class="hx-card-title">BASS AMP ADSR</span>
+            </div>
+            <div class="hx-knobs-row hx-knobs-adsr">
+              <div id="knob-bass_attack" data-param="bass_attack"></div>
+              <div id="knob-bass_decay" data-param="bass_decay"></div>
+              <div id="knob-bass_sustain" data-param="bass_sustain"></div>
+              <div id="knob-bass_release" data-param="bass_release"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================================================================
+         04 · BOTTOM SCALE-LOCKED PLAYABLE STRIP + 4 MICRO-PERC PADS
+         ================================================================ -->
+    <footer class="hx-play-strip" aria-label="Scale-Locked Playable Keyboard and Percussion Pads">
+      <!-- Scale & Root Controls -->
+      <div class="hx-scale-box">
+        <div class="hx-scale-row">
+          <div class="hx-field">
+            <span class="hx-micro-label">ROOT</span>
+            <select id="ctrl-root_note" data-param="root_note" class="hx-select hx-select-mini">
+              <option value="0">C</option>
+              <option value="1">C#</option>
+              <option value="2">D</option>
+              <option value="3">D#</option>
+              <option value="4">E</option>
+              <option value="5">F</option>
+              <option value="6">F#</option>
+              <option value="7">G</option>
+              <option value="8">G#</option>
+              <option value="9">A</option>
+              <option value="10">A#</option>
+              <option value="11">B</option>
+            </select>
+          </div>
+          <div class="hx-field hx-field-grow">
+            <span class="hx-micro-label">SCALE LOCK</span>
+            <select id="ctrl-scale_type" data-param="scale_type" class="hx-select hx-select-mini hx-select-full">
+              <option value="0">CHROMATIC</option>
+              <option value="1" selected>MINOR</option>
+              <option value="2">PHRYGIAN</option>
+              <option value="3">DORIAN</option>
+              <option value="4">HARMONIC MIN</option>
+              <option value="5">MIN PENTATONIC</option>
+              <option value="6">MAJOR</option>
+              <option value="7">LYDIAN</option>
+              <option value="8">WHOLE TONE</option>
+              <option value="9">DIMINISHED</option>
+            </select>
+          </div>
+        </div>
+        <div class="hx-oct-row">
+          <button id="btn-oct-down" class="hx-btn hx-btn-mini" title="Octave Down [-]">OCT &minus;</button>
+          <span class="hx-mono-readout" id="oct-readout">C1 &ndash; C3</span>
+          <button id="btn-oct-up" class="hx-btn hx-btn-mini" title="Octave Up [+]">OCT +</button>
+        </div>
+      </div>
+
+      <!-- 2-Octave Scale-Locked Keyboard (Z..M / Q..P) -->
+      <div class="hx-keyboard-wrap">
+        <div class="hx-keyboard" id="hx-keyboard" aria-label="2-Octave Playable Keyboard">
+          <!-- Populated dynamically by app.js -->
+        </div>
+      </div>
+
+      <!-- 4 Tactile Micro-Percussion Trigger Pads -->
+      <div class="hx-perc-pads" id="hx-perc-pads" aria-label="Micro-Percussion Trigger Pads">
+        <button class="hx-perc-pad" data-lane="0" id="pad-perc-0">
+          <span class="hx-pad-led" id="pad-led-0"></span>
+          <span class="hx-pad-name">KICK</span>
+          <span class="hx-pad-sub">SUB DROP · [F1]</span>
+        </button>
+        <button class="hx-perc-pad" data-lane="1" id="pad-perc-1">
+          <span class="hx-pad-led" id="pad-led-1"></span>
+          <span class="hx-pad-name">SNARE</span>
+          <span class="hx-pad-sub">RIM SNAP · [F2]</span>
+        </button>
+        <button class="hx-perc-pad" data-lane="2" id="pad-perc-2">
+          <span class="hx-pad-led" id="pad-led-2"></span>
+          <span class="hx-pad-name">HAT</span>
+          <span class="hx-pad-sub">CHLADNI · [F3]</span>
+        </button>
+        <button class="hx-perc-pad" data-lane="3" id="pad-perc-3">
+          <span class="hx-pad-led" id="pad-led-3"></span>
+          <span class="hx-pad-name">FOLEY</span>
+          <span class="hx-pad-sub">MODAL · [F4]</span>
+        </button>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Suppress default WebView2 browser context menu globally -->
+  <script>
+    window.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  </script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

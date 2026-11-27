@@ -1,0 +1,157 @@
+name: Build macOS Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore: ['**.md', 'docs/**', 'wiki/**']
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    name: Build macOS Universal (ARM64 & x86_64)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DHX64_USE_WEBVIEW=ON \
+            -DHX64_BUILD_TESTS=OFF
+
+      - name: Compile Release Targets
+        run: |
+          cmake --build build --config Release -j$(sysctl -n hw.ncpu)
+
+      - name: Determine Version
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG_NAME="${GITHUB_REF_NAME}"
+            VERSION="${TAG_NAME#v}"
+          else
+            VERSION=$(sed -nE 's/^[[:space:]]*project\(BRAUN_HX64_PROJECT[[:space:]]+VERSION[[:space:]]+([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' CMakeLists.txt | head -n 1)
+            if [ -z "${VERSION}" ]; then
+              echo "Error: Could not parse VERSION from CMakeLists.txt" >&2
+              exit 1
+            fi
+            TAG_NAME="v${VERSION}"
+          fi
+          echo "VERSION=${VERSION}" >> $GITHUB_ENV
+          echo "TAG_NAME=${TAG_NAME}" >> $GITHUB_ENV
+          echo "Building for Version: ${VERSION} (Tag: ${TAG_NAME})"
+
+      - name: Package Distribution Zip & Compute Checksum
+        run: |
+          mkdir -p package/VST3 package/CLAP package/AU package/Standalone
+          echo "Listing generated build artefacts:"
+          find build -name "*.vst3" -o -name "*.component" -o -name "*.clap" -o -name "*.app" || true
+
+          for d in $(find build -type d -name "BRAUN_HX64.vst3"); do
+            echo "Copying VST3 from $d"
+            cp -R "$d" package/VST3/
+            break
+          done
+
+          for d in $(find build -type d -name "BRAUN_HX64.component"); do
+            echo "Copying AU from $d"
+            cp -R "$d" package/AU/
+            break
+          done
+
+          for item in $(find build -name "BRAUN_HX64.clap"); do
+            echo "Copying CLAP from $item"
+            cp -R "$item" package/CLAP/
+            break
+          done
+
+          for d in $(find build -type d -name "BRAUN_HX64.app"); do
+            echo "Copying Standalone from $d"
+            cp -R "$d" package/Standalone/
+            break
+          done
+
+          # Sanity check: Ensure all 4 required bundles were packaged and are non-empty
+          if [ ! -d "package/VST3/BRAUN_HX64.vst3" ] || [ -z "$(find "package/VST3/BRAUN_HX64.vst3" -type f -size +0c)" ]; then
+            echo "Error: BRAUN_HX64.vst3 was not copied or is empty!" >&2
+            exit 1
+          fi
+          if [ ! -d "package/AU/BRAUN_HX64.component" ] || [ -z "$(find "package/AU/BRAUN_HX64.component" -type f -size +0c)" ]; then
+            echo "Error: BRAUN_HX64.component was not copied or is empty!" >&2
+            exit 1
+          fi
+          if [ ! -e "package/CLAP/BRAUN_HX64.clap" ] || [ -z "$(find "package/CLAP/BRAUN_HX64.clap" -type f -size +0c)" ]; then
+            echo "Error: BRAUN_HX64.clap was not copied or is empty!" >&2
+            exit 1
+          fi
+          if [ ! -d "package/Standalone/BRAUN_HX64.app" ] || [ -z "$(find "package/Standalone/BRAUN_HX64.app" -type f -size +0c)" ]; then
+            echo "Error: BRAUN_HX64.app was not copied or is empty!" >&2
+            exit 1
+          fi
+
+          # Ad-hoc sign all binaries for Apple Silicon (arm64 requires valid code signature)
+          echo "Applying ad-hoc code signature (codesign --force --deep --sign -)..."
+          codesign --force --deep --sign - "package/VST3/BRAUN_HX64.vst3"
+          codesign --force --deep --sign - "package/AU/BRAUN_HX64.component"
+          codesign --force --deep --sign - "package/CLAP/BRAUN_HX64.clap"
+          codesign --force --deep --sign - "package/Standalone/BRAUN_HX64.app"
+
+          # Copy easy-run scripts into package root and grant execute permissions
+          if [ -d "scripts/macos" ]; then
+            echo "Copying macOS easy-run helper scripts..."
+            cp scripts/macos/*.command package/ 2>/dev/null || true
+            chmod +x package/*.command 2>/dev/null || true
+          fi
+
+          [ -f LICENSE ] && cp LICENSE package/ || true
+          [ -f README.md ] && cp README.md package/ || true
+          [ -f ARCHITECTURE.md ] && cp ARCHITECTURE.md package/ || true
+
+          ZIP_NAME="BRAUN_HX64-${TAG_NAME}-macOS-Universal.zip"
+          echo "Creating distribution archive: ${ZIP_NAME}"
+          cd package
+          zip -r "../${ZIP_NAME}" *
+          cd ..
+          shasum -a 256 "${ZIP_NAME}" > "${ZIP_NAME}.sha256"
+          cat "${ZIP_NAME}.sha256"
+
+          echo "ZIP_NAME=${ZIP_NAME}" >> $GITHUB_ENV
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BRAUN_HX64-${{ env.TAG_NAME }}-macOS-Universal
+          path: |
+            ${{ env.ZIP_NAME }}
+            ${{ env.ZIP_NAME }}.sha256
+
+      - name: Attach to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ZIP_FILE="${{ env.ZIP_NAME }}"
+          SHA_FILE="${ZIP_FILE}.sha256"
+          if gh release view "${TAG_NAME}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "Release ${TAG_NAME} exists. Uploading macOS release assets..."
+            for attempt in 1 2 3; do
+              if gh release upload "${TAG_NAME}" "${ZIP_FILE}" "${SHA_FILE}" --repo "${{ github.repository }}" --clobber; then
+                echo "Upload succeeded!"
+                exit 0
+              fi
+              echo "Upload attempt $attempt failed, retrying in 10s..."
+              sleep 10
+            done
+            exit 1
+          else
+            echo "Release ${TAG_NAME} does not exist yet on GitHub. Asset is preserved in workflow artifacts."
+          fi
